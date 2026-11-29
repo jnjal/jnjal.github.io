@@ -87,6 +87,65 @@
   max-width: 880px;
 }
 
+/* دکمه‌ی «نمایش بیشتر» — ادامه‌ی فهرست فصل‌ها */
+.stories-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 880px;
+  margin-top: 24px;
+  padding-top: 26px;
+  border-top: 1px dashed var(--border);
+}
+
+.stories-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px;
+  border: 1px solid var(--accent-border);
+  border-radius: 100px;
+  background: rgba(156, 44, 68, 0.08);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
+}
+.stories-more-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  transform: translateY(-2px);
+}
+.stories-more-icon {
+  font-size: 9px;
+  color: var(--accent-2);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.25s ease;
+}
+.stories-more-btn:hover .stories-more-icon {
+  color: #fff;
+  transform: rotate(180deg) scale(1.1);
+}
+.stories-more-count {
+  padding: 1px 7px;
+  border-radius: 100px;
+  background: rgba(156, 44, 68, 0.18);
+  font-size: 10px;
+  color: var(--accent-2);
+  transition: background 0.25s ease, color 0.25s ease;
+}
+.stories-more-btn:hover .stories-more-count {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+.stories-more-hint {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
 /* پوشش Motion دور کارت — انیمیشن ورود اینجا انجام می‌شه، هاور CSS جا می‌مونه */
 .story-slot {
   position: relative;

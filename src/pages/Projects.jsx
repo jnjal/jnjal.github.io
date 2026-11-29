@@ -97,9 +97,16 @@ function StoryCard({ project: p, index, onLicense, slotRef }) {
 export default function Projects() {
   const [licenseProject, setLicenseProject] = useState(null);
   const [active, setActive] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const slotRefs = useRef([]);
 
-  // فهرست فصل‌ها با اسکرول هم‌گام می‌شه
+  // اول فقط دو فصل نشون داده می‌شه؛ بقیه با دکمه‌ی «نمایش بیشتر» باز می‌شن
+  const INITIAL = 2;
+  const visibleCount = expanded ? PROJECTS.length : Math.min(INITIAL, PROJECTS.length);
+  const remaining = PROJECTS.length - visibleCount;
+  const visibleProjects = PROJECTS.slice(0, visibleCount);
+
+  // فهرست فصل‌ها با اسکرول هم‌گام می‌شه (بعد از باز شدن فصل‌های بیشتر دوباره وصل می‌شه)
   useEffect(() => {
     const nodes = slotRefs.current.filter(Boolean);
     if (!nodes.length) return undefined;
@@ -115,10 +122,24 @@ export default function Projects() {
 
     nodes.forEach((node) => obs.observe(node));
     return () => obs.disconnect();
-  }, []);
+  }, [expanded]);
+
+  const scrollToSlot = (index) => {
+    slotRefs.current[index]?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   const jumpTo = (index) => {
-    slotRefs.current[index]?.scrollIntoView({ behavior: "smooth", block: "center" });
+    // اگه فصل هنوز بسته‌ست، اول بازش کن و بعد بپر
+    if (index >= visibleCount) {
+      setExpanded(true);
+      window.setTimeout(() => scrollToSlot(index), 90);
+      return;
+    }
+    scrollToSlot(index);
+  };
+
+  const showMore = () => {
+    setExpanded(true);
   };
 
   return (
@@ -159,7 +180,7 @@ export default function Projects() {
         </div>
 
         <div className="stories">
-          {PROJECTS.map((p, i) => (
+          {visibleProjects.map((p, i) => (
             <StoryCard
               key={p.id}
               project={p}
@@ -169,6 +190,27 @@ export default function Projects() {
             />
           ))}
         </div>
+
+        {remaining > 0 && (
+          <div className="stories-more">
+            <button
+              type="button"
+              className="stories-more-btn"
+              onClick={showMore}
+              data-hover
+              data-no-magnet
+            >
+              <span className="stories-more-icon mono" aria-hidden="true">✦</span>
+              <span className="stories-more-label">نمایش بیشتر</span>
+              <span className="stories-more-count mono" aria-hidden="true">
+                +{faNum(remaining)}
+              </span>
+            </button>
+            <span className="stories-more-hint">
+              {faNum(remaining)} فصل دیگر، {faNum(PROJECTS.length)} فصل در کل
+            </span>
+          </div>
+        )}
 
         {licenseProject && (
           <Suspense fallback={null}>

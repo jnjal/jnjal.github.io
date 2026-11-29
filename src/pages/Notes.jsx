@@ -49,14 +49,14 @@ export default function Notes() {
             </div>
           </Reveal>
         ) : (
-          <div className="notes-scrap">
+          <div className={`notes-scrap${openNote ? " has-open" : ""}`}>
             {NOTES.map((note, i) => {
               const key = `${note.date}-${i}`;
               const isOpen = openNote === key;
               const long = note.text.length > 160;
 
               return (
-                <Reveal key={key} delay={i * 70} className="note-slot">
+                <Reveal key={key} delay={i * 70} className={`note-slot${isOpen ? " is-open" : ""}`}>
                   <article className="note-card">
                     <span className="note-tape" aria-hidden="true" />
                     {i === 0 && <span className="note-new">جدید</span>}
