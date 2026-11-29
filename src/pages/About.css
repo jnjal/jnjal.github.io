@@ -483,60 +483,173 @@
 /* فرم (که سمت چپه و زیرش متنی نیست) می‌ره بالاتر، هم‌تراز با «تماس» */
 .terminal { margin-top: -136px; }
 
+/* ---------- کانال‌ها: خطِ باس + گره‌ها ---------- */
+.channels-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 11px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.channels-kicker {
+  font-size: 10.5px;
+  letter-spacing: 1.2px;
+  color: var(--text-faint);
+}
+
+.channels-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.channels-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #5fbf6e;
+  box-shadow: 0 0 0 0 rgba(95, 191, 110, 0.5);
+  animation: channels-pulse 2.6s ease-out infinite;
+}
+.channels-status.is-night i {
+  background: var(--accent-2);
+  animation-name: channels-pulse-night;
+}
+@keyframes channels-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(95, 191, 110, 0.45); }
+  70%, 100% { box-shadow: 0 0 0 5px rgba(95, 191, 110, 0); }
+}
+@keyframes channels-pulse-night {
+  0% { box-shadow: 0 0 0 0 rgba(156, 44, 68, 0.45); }
+  70%, 100% { box-shadow: 0 0 0 5px rgba(156, 44, 68, 0); }
+}
+
+.channels {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+/* خط‌چین عمودی که کانال‌ها رو به هم وصل می‌کنه */
+.channels::before {
+  content: "";
+  position: absolute;
+  inset-block: 30px;
+  inset-inline-start: 9px;
+  width: 1px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--border) 0 3px,
+    transparent 3px 8px
+  );
+  pointer-events: none;
+}
+
 .channel {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 17px 0;
-  border-top: 1px solid var(--border);
+  gap: 13px;
+  padding: 15px 0;
+  padding-inline-start: 32px;
+  border-bottom: 1px dashed var(--border);
   text-decoration: none;
   transition: border-color 0.25s ease;
 }
-/* هاله‌ی محو از سمت فلش، موقع هاور */
-.channel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(122, 31, 53, 0.16) 0%, transparent 60%);
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  pointer-events: none;
-}
-.channel:hover::before { opacity: 1; }
-.channels .channel:last-child { border-bottom: 1px solid var(--border); }
+.channels .channel:first-child { border-top: 1px dashed var(--border); }
 .channel:hover { border-color: var(--accent-border); }
 
-.channel-label {
-  width: 58px;
+.channel-node {
+  position: absolute;
+  inset-inline-start: 3px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translateY(-50%);
+  border: 1px solid var(--accent-border);
+  border-radius: 50%;
+  background: var(--bg);
+  transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.channel:hover .channel-node {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 5px rgba(156, 44, 68, 0.16);
+}
+
+.channel-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
-  font-size: 11px;
-  letter-spacing: 0.5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text-faint);
+  transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+}
+.channel:hover .channel-icon {
+  color: var(--accent-2);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.channel-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.channel-label {
+  font-size: 10.5px;
+  letter-spacing: 0.9px;
+  color: var(--text-faint);
 }
 
 .channel-value {
-  flex: 1;
-  min-width: 0;
-  font-size: 15px;
+  font-size: 14.5px;
   color: var(--text-dim);
+  text-align: right;
   unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
   transition: color 0.25s ease;
 }
 .channel:hover .channel-value { color: var(--text); }
 
+.channel-no {
+  flex-shrink: 0;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: var(--text-faint);
+  opacity: 0.65;
+  transition: color 0.25s ease, opacity 0.25s ease;
+}
+.channel:hover .channel-no { color: var(--accent-2); opacity: 1; }
+
 .channel-arrow {
+  flex-shrink: 0;
   color: var(--accent-2);
-  font-size: 14px;
+  font-size: 13px;
   opacity: 0;
-  transform: translateX(8px);
+  transform: translateX(6px);
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
 .channel:hover .channel-arrow { opacity: 1; transform: translateX(0); }
 
 .channel-note {
-  margin-top: 22px;
-  max-width: 320px;
-  font-size: 13px;
+  margin-top: 20px;
+  max-width: 330px;
+  padding-inline-start: 15px;
+  border-inline-start: 2px solid var(--accent-border);
+  font-size: 12.5px;
   line-height: 1.95;
 }
 
@@ -862,6 +975,13 @@
   .file-name { font-size: 12px; }
   .file-meta { font-size: 10.5px; }
   .file-body { padding: 24px 18px 26px; }
+
+  /* کانال‌ها در موبایل جمع‌وجورتر */
+  .channels-head { flex-wrap: wrap; gap: 6px 10px; }
+  .channel { gap: 10px; padding-inline-start: 26px; }
+  .channel-no { display: none; }
+  .channels::before { inset-inline-start: 6px; }
+  .channel-node { inset-inline-start: 1px; width: 10px; height: 10px; }
 }
 
 @media (max-width: 520px) {

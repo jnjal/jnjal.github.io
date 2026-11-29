@@ -71,6 +71,19 @@ function receiptDate(d) {
   }
 }
 
+// وضعیت زنده‌ی کانال‌ها — فقط همین تکه هر ۳۰ ثانیه ری‌رندر می‌شه
+function ChannelStatus() {
+  const { time, part } = useTehranClock();
+  const night = part === "شب" || part === "نیمه‌شب";
+
+  return (
+    <span className={`channels-status${night ? " is-night" : ""}`}>
+      <i aria-hidden="true" />
+      {night ? `الان ${time} — احتمالاً بیدارم` : `الان ${time} ${part}ه`}
+    </span>
+  );
+}
+
 // فکت ساعت — ری‌رندر هر ۳۰ ثانیه فقط همین کارت رو می‌زنه، نه کل بخش درباره
 function LiveFact({ fact, index }) {
   const { time, part } = useTehranClock();
@@ -384,8 +397,13 @@ export default function About() {
 
           <div className="contact-grid" ref={contactRef}>
             <div className="contact-side">
+              <div className="channels-head">
+                <span className="channels-kicker mono">✦ کانال‌های ارتباط</span>
+                <ChannelStatus />
+              </div>
+
               <div className="channels">
-                {SOCIAL_LINKS.map((s) => (
+                {SOCIAL_LINKS.map((s, i) => (
                   <a
                     key={s.label}
                     href={s.href}
@@ -394,8 +412,17 @@ export default function About() {
                     target={s.href.startsWith("http") ? "_blank" : undefined}
                     rel={s.href.startsWith("http") ? "noopener noreferrer" : undefined}
                   >
-                    <span className="channel-label mono faint">{s.label}</span>
-                    <span className="channel-value">{s.value}</span>
+                    <span className="channel-node" aria-hidden="true" />
+                    <span className="channel-icon" aria-hidden="true">
+                      <Icon name={s.icon} size={14} />
+                    </span>
+                    <span className="channel-main">
+                      <span className="channel-label">{s.label}</span>
+                      <span className="channel-value">{s.value}</span>
+                    </span>
+                    <span className="channel-no mono" aria-hidden="true">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
                     <span className="channel-arrow" aria-hidden="true">↗</span>
                   </a>
                 ))}
