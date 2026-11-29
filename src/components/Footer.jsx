@@ -45,7 +45,7 @@ export default function Footer() {
       <div className="container">
         <div className="footer-top">
           <div className="footer-bye">
-            <div className="footer-typed mono">
+            <div className="footer-typed">
               <span>{typed}</span>
               <span className="footer-caret" aria-hidden="true" />
             </div>

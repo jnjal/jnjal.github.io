@@ -119,7 +119,7 @@
 .footer-side {
   display: flex;
   align-items: flex-start;
-  gap: 44px;
+  gap: 64px;
 }
 
 .footer-col { min-width: 0; }
