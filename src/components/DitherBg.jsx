@@ -101,7 +101,10 @@ export default function DitherBg({
     let clickIx = 0;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const maxDpr = 1.5;
+    // روی گوشی DPR معمولاً ۳ـه؛ اگر بوم رو با نسبت غیرصحیح بزرگ‌نمایی کنه،
+    // نقطه‌های ریزِ بایر با فیلتر دوخطی به هم می‌ریزن (مویر/لکه‌های نامنظم).
+    // پس دقیقاً با پیکسل‌های دستگاه رندر می‌کنیم تا هیچ ری‌سمپلی نباشه.
+    const maxDpr = 3;
     let dpr = 1;
     let raf = 0;
     let start = performance.now();
@@ -130,7 +133,7 @@ export default function DitherBg({
     const resize = () => {
       const cssW = canvas.clientWidth || window.innerWidth;
       const cssH = canvas.clientHeight || window.innerHeight;
-      const q = quality ?? (cssW <= 720 ? 0.65 : 1);
+      const q = quality ?? 1;
       dpr = Math.min(window.devicePixelRatio || 1, maxDpr) * q;
       canvas.width = Math.max(1, Math.round(cssW * dpr));
       canvas.height = Math.max(1, Math.round(cssH * dpr));
@@ -150,7 +153,7 @@ export default function DitherBg({
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
-    const frameMs = 1000 / fps;
+    const frameMs = 1000 / (window.innerWidth <= 720 ? Math.min(fps, 24) : fps);
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
       if (now - lastFrame < frameMs) return;
