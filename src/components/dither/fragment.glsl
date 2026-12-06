@@ -103,6 +103,14 @@ float maskDiamond(vec2 p, float cov) {
     return step(abs(p.x - 0.49) + abs(p.y - 0.49), r);
 }
 
+// مربع کوچک، هم‌اندازه‌ی قطر دایره — روی گوشی (DPR بالا) دایره‌ها از هم جدا دیده می‌شن،
+// ولی باید مثل پیکسل‌های دایترینگ مربع باشن.
+float maskSquare(vec2 p, float cov) {
+    vec2 q = abs(p - 0.5);
+    float aa = 0.5 * max(fwidth(q.x), fwidth(q.y));
+    return cov * (1.0 - smoothstep(0.25 - aa, 0.25 + aa, max(q.x, q.y)));
+}
+
 void main() {
     float pixelSize = uPixelSize;
     vec2 fragCoord = gl_FragCoord.xy - uResolution * .5;
@@ -159,7 +167,7 @@ void main() {
     if      (uShapeType == SHAPE_CIRCLE)   M = maskCircle(pixelUV, coverage);
     else if (uShapeType == SHAPE_TRIANGLE) M = maskTriangle(pixelUV, pixelId, coverage);
     else if (uShapeType == SHAPE_DIAMOND)  M = maskDiamond(pixelUV, coverage);
-    else                                   M = coverage;
+    else                                   M = maskSquare(pixelUV, coverage);
     /* ====================================================== */
 
     /* مرکز نور کمی روشن‌تر از رنگ پایه */

@@ -30,7 +30,7 @@ export default function Layout({ children }) {
       <SmoothScroll />
       <div className="boot" aria-hidden="true" />
       <div className="bg-fx" aria-hidden="true">
-        <DitherBg />
+        <DitherBg shape="square" />
       </div>
       <Nav onSecret={() => setArchiveOpen(true)} />
       <main id="main-content">{children}</main>
