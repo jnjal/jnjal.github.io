@@ -1,4 +1,5 @@
 import Reveal from "../components/Reveal";
+import DitherGradient from "../components/DitherGradient";
 import { ANIME } from "../data/content";
 import "./Anime.css";
 
@@ -24,6 +25,15 @@ export default function Anime() {
         </Reveal>
 
         <Reveal delay={160} className="ticket">
+          <DitherGradient
+            type="radial"
+            stops={[
+              [0, "rgba(122, 31, 53, 0.32)"],
+              [0.58, "rgba(122, 31, 53, 0)"],
+            ]}
+            at="100% 0%"
+            size={[1.2, 1.4]}
+          />
           <div className="ticket-main">
             <div className="ticket-live mono">
               <span className="ticket-dot" aria-hidden="true" />

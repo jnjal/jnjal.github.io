@@ -228,11 +228,11 @@
 /* --- نقل‌قول: manifesto --- */
 .home-quote {
   position: relative;
+  isolation: isolate;
   margin-top: 78px;
   padding: 38px 44px 34px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.024) 0%, rgba(255, 255, 255, 0) 70%);
   overflow: hidden;
 }
 

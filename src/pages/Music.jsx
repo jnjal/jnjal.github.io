@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import Reveal from "../components/Reveal";
 import Icon from "../components/Icon";
+import DitherGradient from "../components/DitherGradient";
 import { prefersReducedMotion } from "../hooks/useTyped";
 import { MUSIC } from "../data/content";
 import "./Music.css";
@@ -93,6 +94,23 @@ const Crate = memo(function Crate() {
       </div>
 
       <div className={`crate${scrollable ? " has-scroll" : ""}`}>
+        <DitherGradient
+          type="linear"
+          angle={180}
+          stops={[
+            [0, "#141416"],
+            [1, "#0f0f11"],
+          ]}
+        />
+        <DitherGradient
+          type="radial"
+          stops={[
+            [0, "rgba(255, 255, 255, 0.05)"],
+            [0.6, "rgba(255, 255, 255, 0)"],
+          ]}
+          at="50% -10%"
+          size={[1.2, 0.6]}
+        />
         <div className="bands" ref={scrollRef} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerLeave={endDrag}>
           {MUSIC.bands.map((b, i) => {
             const rot = (i % 2 ? 1 : -1) * (2 + (i % 3));
@@ -217,6 +235,23 @@ export default function Music() {
         <Reveal delay={120} className="page-lede">این آهنگ رو گذاشتم همین‌جا؛ اگه تو هم خواستی گوش بدی، لازم نیست بری دنبالش بگردی.</Reveal>
 
         <Reveal className={`gramo${playing ? " is-playing" : ""}`}>
+          <DitherGradient
+            type="linear"
+            angle={180}
+            stops={[
+              [0, "#16161a"],
+              [1, "#121214"],
+            ]}
+          />
+          <DitherGradient
+            type="radial"
+            stops={[
+              [0, "rgba(122, 31, 53, 0.22)"],
+              [0.68, "rgba(122, 31, 53, 0)"],
+            ]}
+            at="90% 18%"
+            size={[0.64, 0.88]}
+          />
           <audio
             ref={audioRef}
             src={track.src}

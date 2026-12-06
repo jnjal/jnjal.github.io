@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import DitherGradient from "./DitherGradient";
 import { LICENSE_PRODUCTS, PROFILE, WORKER_URL } from "../data/content";
 import { prefersReducedMotion } from "../hooks/useTyped";
 import "./LicenseModal.css";
@@ -190,7 +191,17 @@ export default function LicenseModal({ onClose, project }) {
                 <p key={p}>{p}</p>
               ))}
             </div>
-            <blockquote className="lic-quote">{DATA.tagline}</blockquote>
+            <blockquote className="lic-quote">
+              <DitherGradient
+                type="linear"
+                angle={135}
+                stops={[
+                  [0, "rgba(122, 31, 53, 0.22)"],
+                  [0.72, "rgba(122, 31, 53, 0)"],
+                ]}
+              />
+              {DATA.tagline}
+            </blockquote>
           </>
         );
 
@@ -270,6 +281,14 @@ export default function LicenseModal({ onClose, project }) {
         return (
           <>
             <div className="lic-price">
+              <DitherGradient
+                type="linear"
+                angle={135}
+                stops={[
+                  [0, "rgba(122, 31, 53, 0.22)"],
+                  [0.72, "rgba(122, 31, 53, 0)"],
+                ]}
+              />
               <span className="mono faint">price</span>
               <strong>{DATA.price}</strong>
             </div>

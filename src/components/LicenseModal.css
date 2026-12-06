@@ -174,6 +174,8 @@
 }
 
 .lic-price {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -181,7 +183,6 @@
   padding: 18px 20px;
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-sm);
-  background: linear-gradient(135deg, rgba(122, 31, 53, 0.22) 0%, transparent 72%);
 }
 .lic-price span { font-size: 11px; letter-spacing: 1.5px; }
 .lic-price strong { font-size: 17px; font-weight: 800; color: var(--text); }
@@ -259,11 +260,13 @@
 }
 
 .lic-quote {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   margin: 26px 0 0;
   padding: 22px 24px;
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-sm);
-  background: linear-gradient(135deg, rgba(122, 31, 53, 0.22) 0%, transparent 72%);
   font-size: 15.5px;
   line-height: 2;
   font-weight: 700;

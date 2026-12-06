@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Reveal from "../components/Reveal";
 import Clock from "../components/Clock";
+import DitherGradient from "../components/DitherGradient";
 import useInView from "../hooks/useInView";
 import useTyped from "../hooks/useTyped";
 import { TOOLS, ABOUT } from "../data/content";
@@ -109,6 +110,14 @@ export default function Home() {
 
         <div ref={quoteRef}>
           <Reveal className="home-quote">
+            <DitherGradient
+              type="linear"
+              angle={180}
+              stops={[
+                [0, "rgba(255, 255, 255, 0.06)"],
+                [0.7, "rgba(255, 255, 255, 0)"],
+              ]}
+            />
             <span className="home-quote-mark" aria-hidden="true">«</span>
 
             <div className="home-quote-label mono">

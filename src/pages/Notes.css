@@ -89,11 +89,12 @@
 
 .note-card {
   position: relative;
+  isolation: isolate;
   height: 100%;
   padding: 26px 22px 24px;
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: linear-gradient(180deg, #16161a 0%, #121215 100%);
+  background: #121215;
   box-shadow: 0 16px 34px rgba(0, 0, 0, 0.35);
   transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }

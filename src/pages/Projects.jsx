@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import Reveal from "../components/Reveal";
+import DitherGradient from "../components/DitherGradient";
 import { PROJECTS } from "../data/content";
 import "./Projects.css";
 
@@ -31,6 +32,17 @@ function StoryCard({ project: p, index, onLicense, slotRef }) {
       }}
     >
       <article className="story" data-buy={p.licenseFor ? "true" : undefined}>
+        {p.licenseFor && (
+          <DitherGradient
+            type="radial"
+            stops={[
+              [0, "rgba(156, 44, 68, 0.16)"],
+              [0.62, "rgba(156, 44, 68, 0)"],
+            ]}
+            at="50% 0%"
+            size={[1.1, 0.9]}
+          />
+        )}
         <div className="story-rail">
           <span className="story-rail-label mono" aria-hidden="true">فصل</span>
           <span className="story-rail-num mono" aria-hidden="true">

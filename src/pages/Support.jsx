@@ -1,5 +1,6 @@
 import Reveal from "../components/Reveal";
 import Icon from "../components/Icon";
+import DitherGradient from "../components/DitherGradient";
 import { prefersReducedMotion } from "../hooks/useTyped";
 import { SUPPORT } from "../data/content";
 import "./Support.css";
@@ -61,6 +62,15 @@ export default function Support() {
         </Reveal>
 
         <Reveal delay={180} className="support-card">
+          <DitherGradient
+            type="radial"
+            stops={[
+              [0, "rgba(122, 31, 53, 0.32)"],
+              [0.58, "rgba(122, 31, 53, 0)"],
+            ]}
+            at="100% 0%"
+            size={[1.3, 1.5]}
+          />
           <div className="support-body">
             <span className="support-badge mono">✦ support · voluntary</span>
             <div className="support-title">اگه خواستی یه دستی برسون</div>

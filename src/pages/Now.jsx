@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import Reveal from "../components/Reveal";
+import DitherGradient from "../components/DitherGradient";
 import { NOW, ANIME, PROFILE } from "../data/content";
 import "./Now.css";
 
@@ -356,6 +357,17 @@ export default function Now() {
           </Reveal>
 
           <Reveal delay={220} className="cal-legend">
+            <DitherGradient
+              className="cal-legend-glow"
+              type="radial"
+              stops={[
+                [0, "rgba(156, 44, 68, 0.36)"],
+                [0.72, "rgba(156, 44, 68, 0)"],
+              ]}
+              at="80% 0%"
+              size={[0.75, 0.62]}
+            />
+
             <h3 className="cal-legend-title">
               <span className="cal-legend-mark" aria-hidden="true">✦</span>
               ماه الان چه حالیه؟

@@ -203,8 +203,9 @@
 .story:hover::before { transform: translateX(130%); }
 
 /* محصولات خریدنی: هاله‌ی ملایم + خط باریک بالای کارت */
+/* کارت‌های فروش: تهرنگ زرشکی دایتری‌شده از بالا */
 .story[data-buy="true"] {
-  background: linear-gradient(180deg, rgba(156, 44, 68, 0.06), var(--surface) 42%);
+  background: var(--surface);
 }
 .story[data-buy="true"]::after {
   content: "";

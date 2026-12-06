@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Reveal from "../components/Reveal";
 import Icon from "../components/Icon";
+import DitherGradient from "../components/DitherGradient";
 import { NOTES } from "../data/content";
 import "./Notes.css";
 
@@ -58,6 +59,14 @@ export default function Notes() {
               return (
                 <Reveal key={key} delay={i * 70} className={`note-slot${isOpen ? " is-open" : ""}`}>
                   <article className="note-card">
+                    <DitherGradient
+                      type="linear"
+                      angle={180}
+                      stops={[
+                        [0, "#16161a"],
+                        [1, "#121215"],
+                      ]}
+                    />
                     <span className="note-tape" aria-hidden="true" />
                     {i === 0 && <span className="note-new">جدید</span>}
 

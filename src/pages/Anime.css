@@ -28,12 +28,11 @@
 /* ---------- بلیط «در حال تماشا» ---------- */
 .ticket {
   position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 1fr 200px;
   margin-bottom: 72px;
-  background:
-    radial-gradient(120% 140% at 100% 0%, rgba(122, 31, 53, 0.32) 0%, transparent 58%),
-    var(--surface);
+  background: var(--surface);
   border: 1px solid var(--accent-border);
   border-radius: var(--radius);
 }
