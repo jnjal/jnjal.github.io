@@ -16,6 +16,9 @@ preview.pid
 # Worker source is intentionally kept outside this repository.
 worker/
 
+# Reference repo (Bayer dithering WebGL demo) — cloned locally, not part of the site.
+bayer-dithering-webgl-demo/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

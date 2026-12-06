@@ -1,0 +1,12 @@
+/* پس‌زمینه‌ی بایر دایترینگ + نور سکشنی — تک‌لایه‌ی WebGL داخل .bg-fx */
+.dither-bg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* لبه‌ها محو می‌شن تا بافت به مرز ویوپورت نچسبه */
+  -webkit-mask-image: radial-gradient(125% 110% at 50% 32%, #000 26%, rgba(0, 0, 0, 0.7) 62%, transparent 100%);
+  mask-image: radial-gradient(125% 110% at 50% 32%, #000 26%, rgba(0, 0, 0, 0.7) 62%, transparent 100%);
+}

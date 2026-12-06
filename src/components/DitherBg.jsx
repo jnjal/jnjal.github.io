@@ -1,0 +1,221 @@
+import { useEffect, useRef } from "react";
+import vertexSrc from "./dither/vertex.glsl?raw";
+import fragmentSrc from "./dither/fragment.glsl?raw";
+import "./DitherBg.css";
+
+// افکت پس‌زمینه‌ی بایر دایترینگ — پورت WebGL2 خام از دموی Three.js
+// (بدون وابستگی به three؛ یک کواد فول‌اسکرین + شیدر، با موج روی کلیک)
+const SHAPE_MAP = { square: 0, circle: 1, triangle: 2, diamond: 3 };
+const MAX_CLICKS = 10;
+
+// #rrggbb → [r, g, b] نرمال‌شده
+function hexToRgb(hex) {
+  const h = hex.replace("#", "").trim();
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const n = Number.parseInt(full, 16) || 0;
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+export default function DitherBg({
+  shape = "circle",
+  pixelSize = 3,
+  ink = "#9c2c44",
+  opacity = 0.35,
+  speed = 1,
+  fps = 30,
+  quality,
+}) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+
+    const gl = canvas.getContext("webgl2", {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      premultipliedAlpha: false,
+      powerPreference: "low-power",
+    });
+    if (!gl) return undefined; // مرورگر WebGL2 نداره؛ پس‌زمینه‌ی CSS سر جاش می‌مونه
+
+    const compile = (type, src) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, src);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        console.warn("DitherBg shader:", gl.getShaderInfoLog(shader));
+        gl.deleteShader(shader);
+        return null;
+      }
+      return shader;
+    };
+
+    const vs = compile(gl.VERTEX_SHADER, vertexSrc);
+    const fs = compile(gl.FRAGMENT_SHADER, fragmentSrc);
+    if (!vs || !fs) {
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
+      return undefined;
+    }
+
+    const program = gl.createProgram();
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.warn("DitherBg link:", gl.getProgramInfoLog(program));
+      gl.deleteProgram(program);
+      return undefined;
+    }
+
+    gl.useProgram(program);
+    gl.disable(gl.DEPTH_TEST);
+
+    const u = {
+      color: gl.getUniformLocation(program, "uColor"),
+      opacity: gl.getUniformLocation(program, "uOpacity"),
+      resolution: gl.getUniformLocation(program, "uResolution"),
+      time: gl.getUniformLocation(program, "uTime"),
+      pixelSize: gl.getUniformLocation(program, "uPixelSize"),
+      shapeType: gl.getUniformLocation(program, "uShapeType"),
+      light: gl.getUniformLocation(program, "uLight"),
+      clickPos: gl.getUniformLocation(program, "uClickPos[0]"),
+      clickTimes: gl.getUniformLocation(program, "uClickTimes[0]"),
+    };
+
+    const [r, g, b] = hexToRgb(ink);
+    gl.uniform3f(u.color, r, g, b);
+    gl.uniform1f(u.opacity, opacity);
+    gl.uniform1i(u.shapeType, SHAPE_MAP[shape] ?? 0);
+
+    const clickPos = new Float32Array(MAX_CLICKS * 2).fill(-1);
+    const clickTimes = new Float32Array(MAX_CLICKS);
+    let clickIx = 0;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const maxDpr = 1.5;
+    let dpr = 1;
+    let raf = 0;
+    let start = performance.now();
+    let lastFrame = 0;
+    let pausedAt = 0;
+
+    // ---------- نور قرمز سکشنی: موقعیت با اسکرول، روی مسیر قطری نرم ----------
+    // x نرمال‌شده (-۱ سمت چپ تا +۱ سمت راست)، y در فضای uv (-۰.۵ تا ۰.۵)
+    let lightX = 0.78;
+    let lightY = 0.28;
+    let targetX = 0.78;
+    let targetY = 0.28;
+
+    const updateLightTarget = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      const ang = Math.PI * p;
+      targetX = Math.cos(ang) * 0.78;
+      targetY = Math.cos(ang) * 0.28 + Math.sin(ang) * 0.14;
+    };
+
+    updateLightTarget();
+    lightX = targetX;
+    lightY = targetY;
+
+    const resize = () => {
+      const cssW = canvas.clientWidth || window.innerWidth;
+      const cssH = canvas.clientHeight || window.innerHeight;
+      const q = quality ?? (cssW <= 720 ? 0.65 : 1);
+      dpr = Math.min(window.devicePixelRatio || 1, maxDpr) * q;
+      canvas.width = Math.max(1, Math.round(cssW * dpr));
+      canvas.height = Math.max(1, Math.round(cssH * dpr));
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(u.resolution, canvas.width, canvas.height);
+      gl.uniform1f(u.pixelSize, Math.max(1, pixelSize * dpr));
+      if (reduced) draw(0); // برای کاربرهای reduced-motion، فریم ثابت با ابعاد جدید
+    };
+
+    const draw = (t) => {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(u.time, t);
+      gl.uniform3f(u.light, lightX * (canvas.width / canvas.height) * 0.5, lightY, 1);
+      gl.uniform2fv(u.clickPos, clickPos);
+      gl.uniform1fv(u.clickTimes, clickTimes);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+
+    const frameMs = 1000 / fps;
+    const loop = (now) => {
+      raf = requestAnimationFrame(loop);
+      if (now - lastFrame < frameMs) return;
+      lastFrame = now;
+      // حرکت نرم نور به‌سمت موقعیت اسکرول
+      updateLightTarget();
+      lightX += (targetX - lightX) * 0.09;
+      lightY += (targetY - lightY) * 0.09;
+      draw(((now - start) / 1000) * speed);
+    };
+
+    // موج روی هر کلیک — مختصات از پنجره به پیکسل‌های canvas (محور Y برعکس GL)
+    const onPointerDown = (e) => {
+      if (e.button !== 0) return;
+      clickPos[clickIx * 2] = e.clientX * dpr;
+      clickPos[clickIx * 2 + 1] = (window.innerHeight - e.clientY) * dpr;
+      clickTimes[clickIx] = ((performance.now() - start) / 1000) * speed;
+      clickIx = (clickIx + 1) % MAX_CLICKS;
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        pausedAt = performance.now();
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (!reduced && !raf) {
+        // زمان از دست نره؛ بعد از برگشتن به تب، انیمیشن از همون‌جا ادامه بده
+        start += performance.now() - pausedAt;
+        lastFrame = 0;
+        raf = requestAnimationFrame(loop);
+      }
+    };
+
+    const onContextLost = (e) => {
+      e.preventDefault();
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
+    resize();
+
+    if (reduced) {
+      draw(0); // فقط یک فریم ثابت
+    } else {
+      raf = requestAnimationFrame(loop);
+      window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    }
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("visibilitychange", onVisibility);
+    canvas.addEventListener("webglcontextlost", onContextLost);
+
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    ro?.observe(canvas);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("visibilitychange", onVisibility);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      gl.deleteProgram(program);
+      // عمداً context رو نمی‌کشیم: React (StrictMode) افکت رو دوباره mount می‌کنه
+      // و canvas با context ازدست‌رفته دیگه قابل استفاده نیست.
+    };
+  }, [shape, pixelSize, ink, opacity, speed, fps, quality]);
+
+  return <canvas ref={canvasRef} className="dither-bg" aria-hidden="true" />;
+}
