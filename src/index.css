@@ -234,9 +234,28 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible, input:focus-vis
 }
 
 /* ---------- پس‌زمینه‌ی WebGL: دایترینگ + نور قرمز ---------- */
-.bg-fx { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+/*
+  ارتفاع با 100lvh قفل می‌شه (نه inset:0): روی iOS با باز/بسته‌شدن نوار آدرس،
+  ارتفاع ویوپورت عوض می‌شه و بوم ری‌سایز می‌شد؛ نتیجه‌اش این بود که پترن
+  موقع اسکرول کمی بالا/پایین می‌رفت. translateZ هم لایه رو جدا می‌کنه تا
+  موقع اسکرول با محتوا جابه‌جا نشه.
+*/
+.bg-fx {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+}
 
-/* موبایل: پدینگ جمع‌وجور (هزینه‌ی fill-rate هم با کیفیت پایین‌تر canvas کم می‌شه) */
+/* موبایل: پدینگ جمع‌وجور */
 @media (max-width: 720px) {
   .section { padding: 60px 0 44px; scroll-margin-top: 72px; }
   .container { padding: 0 18px; }

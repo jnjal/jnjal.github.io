@@ -130,11 +130,27 @@ export default function DitherBg({
     lightX = targetX;
     lightY = targetY;
 
-    const resize = () => {
+    let lastW = 0;
+    let lastH = 0;
+
+    const resize = (force = false) => {
       const cssW = canvas.clientWidth || window.innerWidth;
       const cssH = canvas.clientHeight || window.innerHeight;
       const q = quality ?? 1;
-      dpr = Math.min(window.devicePixelRatio || 1, maxDpr) * q;
+      const nextDpr = Math.min(window.devicePixelRatio || 1, maxDpr) * q;
+      // روی iOS نوار آدرس ارتفاع ویوپورت رو کم/زیاد می‌کنه (~۹۰px)؛
+      // این تغییر نباید بوم رو ری‌سایز کنه، وگرنه پترن موقع اسکرول جابه‌جا می‌شه.
+      if (
+        !force &&
+        lastW === cssW &&
+        Math.abs(cssH - lastH) < 120 &&
+        Math.abs(nextDpr - dpr) < 0.01
+      ) {
+        return;
+      }
+      lastW = cssW;
+      lastH = cssH;
+      dpr = nextDpr;
       canvas.width = Math.max(1, Math.round(cssW * dpr));
       canvas.height = Math.max(1, Math.round(cssH * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -193,7 +209,7 @@ export default function DitherBg({
       raf = 0;
     };
 
-    resize();
+    resize(true);
 
     if (reduced) {
       draw(0); // فقط یک فریم ثابت
@@ -202,18 +218,19 @@ export default function DitherBg({
       window.addEventListener("pointerdown", onPointerDown, { passive: true });
     }
 
-    window.addEventListener("resize", resize);
+    const onResize = () => resize();
+    window.addEventListener("resize", onResize);
     window.addEventListener("visibilitychange", onVisibility);
     canvas.addEventListener("webglcontextlost", onContextLost);
 
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => resize()) : null;
     ro?.observe(canvas);
 
     return () => {
       cancelAnimationFrame(raf);
       ro?.disconnect();
       window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("visibilitychange", onVisibility);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       gl.deleteProgram(program);
