@@ -164,5 +164,7 @@ void main() {
 
     /* مرکز نور کمی روشن‌تر از رنگ پایه */
     vec3 color = clamp(uColor + vec3(0.10, 0.02, 0.04) * halo, 0.0, 1.0);
-    fragColor = vec4(color, M * uOpacity);
+    // خروجی پیش‌ضرب‌شده: پیکسل‌های خاموش باید RGB=0 داشته باشن، نه رنگِ زرشکی
+    float a = M * uOpacity;
+    fragColor = vec4(color * a, a);
 }

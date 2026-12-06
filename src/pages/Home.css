@@ -140,7 +140,6 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 26px 54px rgba(0, 0, 0, 0.35);
 }
 
 .home-card-head {

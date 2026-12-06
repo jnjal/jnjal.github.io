@@ -36,7 +36,9 @@ export default function DitherBg({
       antialias: false,
       depth: false,
       stencil: false,
-      premultipliedAlpha: false,
+      // پیش‌ضرب‌شده بمونه: iOS/Safari با false، کانال آلفا رو نادیده می‌گیره
+      // و پیکسل‌های شفاف (که RGB رنگی دارن) کل صفحه رو یک‌دست قرمز می‌کنن.
+      premultipliedAlpha: true,
       powerPreference: "low-power",
     });
     if (!gl) return undefined; // مرورگر WebGL2 نداره؛ پس‌زمینه‌ی CSS سر جاش می‌مونه
