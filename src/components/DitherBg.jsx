@@ -143,20 +143,27 @@ export default function DitherBg({
     let targetX = 0.78;
     let targetY = 0.28;
 
+    let lastW = 0;
+    let lastH = 0;
+    let maxScroll = 1;
+
+    // ارتفاع صفحه فقط وقتی عوض بشه دوباره خونده می‌شه؛ خوندنِ scrollHeight
+    // توی هر فریم باعث layout اجباری و لگ روی گوشی می‌شد.
+    const measureScroll = () => {
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    };
+
     const updateLightTarget = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      const p = Math.min(1, Math.max(0, window.scrollY / maxScroll));
       const ang = Math.PI * p;
       targetX = Math.cos(ang) * 0.78;
       targetY = Math.cos(ang) * 0.28 + Math.sin(ang) * 0.14;
     };
 
+    measureScroll();
     updateLightTarget();
     lightX = targetX;
     lightY = targetY;
-
-    let lastW = 0;
-    let lastH = 0;
 
     const resize = (force = false) => {
       const cssW = canvas.clientWidth || window.innerWidth;
@@ -197,6 +204,8 @@ export default function DitherBg({
       gl.uniform2f(u.feedSize, feedW, feedH);
       gl.uniform2f(u.feedCenter, feedCx, feedCy);
 
+      measureScroll();
+
       if (reduced) draw(0); // برای کاربرهای reduced-motion، فریم ثابت با ابعاد جدید
     };
 
@@ -226,15 +235,38 @@ export default function DitherBg({
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
-    const frameMs = 1000 / (window.innerWidth <= 720 ? Math.min(fps, 24) : fps);
+    // نرخ رندر پس‌زمینه: روی دستگاه ضعیف (فریم‌های کشیده‌ی مرورگر) خودش پایین می‌آد
+    const coarse = window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 720;
+    const maxFps = coarse ? Math.min(fps, 24) : fps;
+    const minFps = 12;
+    let targetFps = maxFps;
+    let rafPrev = 0;
+    let slowStreak = 0;
+
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
-      if (now - lastFrame < frameMs) return;
+
+      const dt = rafPrev ? now - rafPrev : 16.7;
+      rafPrev = now;
+      if (coarse && dt > 16 && dt < 200) {
+        // چند فریم پیوسته زیر ~۳۰fps یعنی GPU/مرورگر جواب نمی‌ده
+        if (dt > 33) slowStreak = Math.min(slowStreak + 1, 120);
+        else slowStreak = Math.max(slowStreak - 2, 0);
+
+        if (slowStreak >= 30 && targetFps > minFps) {
+          targetFps = Math.max(minFps, targetFps - 2);
+          slowStreak = 0;
+        } else if (slowStreak === 0 && targetFps < maxFps) {
+          targetFps = Math.min(maxFps, targetFps + 1);
+        }
+      }
+
+      if (now - lastFrame < 1000 / targetFps) return;
       lastFrame = now;
       // حرکت نرم نور به‌سمت موقعیت اسکرول
       updateLightTarget();
-      lightX += (targetX - lightX) * 0.09;
-      lightY += (targetY - lightY) * 0.09;
+      lightX += (targetX - lightX) * 0.12;
+      lightY += (targetY - lightY) * 0.12;
       draw(((now - start) / 1000) * speed);
     };
 
@@ -256,6 +288,7 @@ export default function DitherBg({
         // زمان از دست نره؛ بعد از برگشتن به تب، انیمیشن از همون‌جا ادامه بده
         start += performance.now() - pausedAt;
         lastFrame = 0;
+        rafPrev = 0;
         raf = requestAnimationFrame(loop);
       }
     };
@@ -283,9 +316,15 @@ export default function DitherBg({
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => resize()) : null;
     ro?.observe(canvas);
 
+    // ارتفاع محتوا (مثلاً بعد از عوض‌شدن صفحه) برای محاسبه‌ی مسیر نور
+    const pageRo =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measureScroll) : null;
+    pageRo?.observe(document.body);
+
     return () => {
       cancelAnimationFrame(raf);
       ro?.disconnect();
+      pageRo?.disconnect();
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("visibilitychange", onVisibility);

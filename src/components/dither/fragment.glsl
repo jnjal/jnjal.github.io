@@ -124,7 +124,7 @@ void main() {
     float cellPixelSize = 8. * pixelSize;          // 8x8 Bayer matrix
     float aspectRatio = uResolution.x / uResolution.y;
 
-    /* ---------- پاس ۰: نویز و موج، یک‌بار برای هر سلول ---------- */
+    /* ---------- پاس ۰: نویز، موج و نور — یک‌بار برای هر سلول ---------- */
     if (uPass == 0) {
         vec2 cellId = floor(gl_FragCoord.xy) - uFeedCenter;
         vec2 cellCoord = cellId * cellPixelSize;
@@ -132,6 +132,12 @@ void main() {
 
         float feed = fbm2(uv, uTime * 0.05);
         feed = feed * 0.5 - 0.65;
+
+        /* نور قرمز: چون توی مقیاس سلول نرمه، همین‌جا حساب می‌شه تا
+           پاس اصلی فقط یک سمپل بخونه (exp توی هر پیکسل گوشی سنگین بود). */
+        float ld = distance(uv, uLight.xy);
+        float halo = exp(-ld * ld * 26.0) * 0.75 + exp(-ld * ld * 4.0) * 0.35;
+        halo *= uLight.z;
 
         /* Ripple clicks */
         const float speed     = 0.30;
@@ -154,8 +160,13 @@ void main() {
             feed = max(feed, ring * atten * 2.0);
         }
 
-        // بازه‌ی feed حدود [-1, 1]؛ به [0,1] شیفت می‌دیم تا توی بافت ۸بیتی جا بشه
-        fragColor = vec4(clamp(feed * 0.5 + 0.5, 0.0, 1.0), 0.0, 0.0, 1.0);
+        // R = feed در [0,1]، G = halo نرمال‌شده؛ هر دو ۸ بیتی
+        fragColor = vec4(
+            clamp(feed * 0.5 + 0.5, 0.0, 1.0),
+            clamp(halo / 1.2, 0.0, 1.0),
+            0.0,
+            1.0
+        );
         return;
     }
 
@@ -167,27 +178,35 @@ void main() {
     vec2 cellId = floor(fragCoord / cellPixelSize);
     vec4 fx = texture(uFeedTex, (cellId + uFeedCenter + 0.5) / uFeedSize);
     float feed = fx.r * 2.0 - 1.0;
-
-    /* نور قرمز — با اسکرول روی مسیر قطری حرکت می‌کنه (نرم، هر فرگمنت) */
-    vec2 fuv = fragCoord / uResolution * vec2(aspectRatio, 1.0);
-    float ld = distance(fuv, uLight.xy);
-    float halo = exp(-ld * ld * 26.0) * 0.75 + exp(-ld * ld * 4.0) * 0.35;
-    halo *= uLight.z;
+    float halo = fx.g * 1.2;
 
     float bayer = Bayer8(fragCoord / uPixelSize) - 0.5;
     float bw    = step(0.5, feed + halo + bayer);
     /* ===== mask selection ================================= */
     float coverage = bw;
     float M;
-    if      (uShapeType == SHAPE_CIRCLE)   M = maskCircle(pixelUV, coverage);
+    if      (uShapeType == SHAPE_SQUARE)   M = maskSquare(pixelUV, coverage);
+    else if (uShapeType == SHAPE_CIRCLE)   M = maskCircle(pixelUV, coverage);
     else if (uShapeType == SHAPE_TRIANGLE) M = maskTriangle(pixelUV, pixelId, coverage);
-    else if (uShapeType == SHAPE_DIAMOND)  M = maskDiamond(pixelUV, coverage);
-    else                                   M = maskSquare(pixelUV, coverage);
+    else                                   M = maskDiamond(pixelUV, coverage);
     /* ====================================================== */
+
+    /* هاله‌ی لبه‌ی ویوپورت (قبلاً با mask-image روی بوم کشیده می‌شد؛
+       حالا داخل شیدر تا یه لایه‌ی کامپوزیت اضافه روی گوشی نمونه) */
+    vec2 mp = gl_FragCoord.xy / uResolution;
+    float e = length(vec2((mp.x - 0.5) / 1.25, (mp.y - 0.68) / 1.10));
+    float vignette;
+    if (e <= 0.26) {
+        vignette = 1.0;
+    } else if (e <= 0.62) {
+        vignette = mix(1.0, 0.7, (e - 0.26) / 0.36);
+    } else {
+        vignette = mix(0.7, 0.0, clamp((e - 0.62) / 0.38, 0.0, 1.0));
+    }
 
     /* مرکز نور کمی روشن‌تر از رنگ پایه */
     vec3 color = clamp(uColor + vec3(0.10, 0.02, 0.04) * halo, 0.0, 1.0);
     // خروجی پیش‌ضرب‌شده: پیکسل‌های خاموش باید RGB=0 داشته باشن، نه رنگِ زرشکی
-    float a = M * uOpacity;
+    float a = M * uOpacity * vignette;
     fragColor = vec4(color * a, a);
 }
