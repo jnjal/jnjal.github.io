@@ -18,6 +18,14 @@ const int MAX_CLICKS = 10;
 uniform vec2  uClickPos[MAX_CLICKS];
 uniform float uClickTimes[MAX_CLICKS];
 
+/* دو پاس: ۰ = نویز در رزولوشن سلولی، ۱ = کشیدن نقطه‌ها.
+   نویز برای هر سلول ۸×۸ یکسانه؛ محاسبه‌ش توی هر فرگمنت (۵ اکتاو fbm)
+   روی گوشی خیلی سنگین بود، پس یک‌بار توی بافت کوچیک حساب می‌شه. */
+uniform int       uPass;
+uniform sampler2D uFeedTex;
+uniform vec2      uFeedSize;
+uniform vec2      uFeedCenter;
+
 out vec4 fragColor;
 
 // ─────────────────────────────────────────────────────────────
@@ -113,54 +121,61 @@ float maskSquare(vec2 p, float cov) {
 
 void main() {
     float pixelSize = uPixelSize;
-    vec2 fragCoord = gl_FragCoord.xy - uResolution * .5;
-
+    float cellPixelSize = 8. * pixelSize;          // 8x8 Bayer matrix
     float aspectRatio = uResolution.x / uResolution.y;
 
+    /* ---------- پاس ۰: نویز و موج، یک‌بار برای هر سلول ---------- */
+    if (uPass == 0) {
+        vec2 cellId = floor(gl_FragCoord.xy) - uFeedCenter;
+        vec2 cellCoord = cellId * cellPixelSize;
+        vec2 uv = cellCoord / uResolution * vec2(aspectRatio, 1.0);
+
+        float feed = fbm2(uv, uTime * 0.05);
+        feed = feed * 0.5 - 0.65;
+
+        /* Ripple clicks */
+        const float speed     = 0.30;
+        const float thickness = 0.10;
+        const float dampT     = 1.0;
+        const float dampR     = 10.0;
+
+        for (int i = 0; i < MAX_CLICKS; ++i) {
+            vec2 pos = uClickPos[i];
+            if (pos.x < 0.0) continue;
+
+            vec2 cuv = ((pos - uResolution * .5 - cellPixelSize * .5) / uResolution) * vec2(aspectRatio, 1.0);
+
+            float t = max(uTime - uClickTimes[i], 0.0);
+            float r = distance(uv, cuv);
+
+            float waveR = speed * t;
+            float ring  = exp(-pow((r - waveR) / thickness, 2.0));
+            float atten = exp(-dampT * t) * exp(-dampR * r);
+            feed = max(feed, ring * atten * 2.0);
+        }
+
+        // بازه‌ی feed حدود [-1, 1]؛ به [0,1] شیفت می‌دیم تا توی بافت ۸بیتی جا بشه
+        fragColor = vec4(clamp(feed * 0.5 + 0.5, 0.0, 1.0), 0.0, 0.0, 1.0);
+        return;
+    }
+
+    /* ---------- پاس ۱: نقطه‌های دایتر ---------- */
+    vec2 fragCoord = gl_FragCoord.xy - uResolution * .5;
     vec2 pixelId  = floor(fragCoord / pixelSize);
     vec2 pixelUV  = fract(fragCoord / pixelSize);
 
-    float cellPixelSize = 8. * pixelSize;          // 8x8 Bayer matrix
     vec2 cellId = floor(fragCoord / cellPixelSize);
-    vec2 cellCoord = cellId * cellPixelSize;
+    vec4 fx = texture(uFeedTex, (cellId + uFeedCenter + 0.5) / uFeedSize);
+    float feed = fx.r * 2.0 - 1.0;
 
-    vec2 uv = cellCoord / uResolution * vec2(aspectRatio, 1.0);
-
-    /* نور قرمز — با اسکرول روی مسیر قطری حرکت می‌کنه ---------- */
+    /* نور قرمز — با اسکرول روی مسیر قطری حرکت می‌کنه (نرم، هر فرگمنت) */
     vec2 fuv = fragCoord / uResolution * vec2(aspectRatio, 1.0);
     float ld = distance(fuv, uLight.xy);
     float halo = exp(-ld * ld * 26.0) * 0.75 + exp(-ld * ld * 4.0) * 0.35;
     halo *= uLight.z;
 
-    /* Animated fbm feed ------------------------------------ */
-    float feed = fbm2(uv, uTime * 0.05);
-    feed = feed * 0.5 - 0.65;
-    feed += halo;
-
-    /* Ripple clicks ---------------------------------------- */
-    const float speed     = 0.30;
-    const float thickness = 0.10;
-    const float dampT     = 1.0;
-    const float dampR     = 10.0;
-
-    for (int i = 0; i < MAX_CLICKS; ++i) {
-        vec2 pos = uClickPos[i];
-        if (pos.x < 0.0) continue;
-
-        vec2 cuv = ((pos - uResolution * .5 - cellPixelSize * .5) / uResolution) * vec2(aspectRatio, 1.0);
-
-        float t = max(uTime - uClickTimes[i], 0.0);
-        float r = distance(uv, cuv);
-
-        float waveR = speed * t;
-        float ring  = exp(-pow((r - waveR) / thickness, 2.0));
-        float atten = exp(-dampT * t) * exp(-dampR * r);
-        // ضریب اضافه: پس‌زمینه‌ی سایت کم‌رنگه؛ موج باید از بافت پایه جدا بشه
-        feed = max(feed, ring * atten * 2.0);
-    }
-
     float bayer = Bayer8(fragCoord / uPixelSize) - 0.5;
-    float bw    = step(0.5, feed + bayer);
+    float bw    = step(0.5, feed + halo + bayer);
     /* ===== mask selection ================================= */
     float coverage = bw;
     float M;

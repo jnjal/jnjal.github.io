@@ -375,3 +375,26 @@
   .desktop-only { display: none; }
   .mobile-only { display: flex; }
 }
+
+/* روی iOS بلورِ نوار ناوبری که روی پس‌زمینهٔ متحرک نشسته، هر فریم از نو
+   حساب می‌شه و اسکرول رو سنگین می‌کنه. روی موبایل جای blur، پس‌زمینهٔ
+   مات‌تر می‌ذاریم؛ ظاهرش تقریباً همون است ولی هزینه‌ی کامپوزیت نداره. */
+@media (max-width: 860px) {
+  .nav,
+  .nav.is-scrolled,
+  .nav.is-open,
+  .nav-mobile {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .nav {
+    background: linear-gradient(
+      to bottom,
+      rgba(11, 11, 13, 0.97) 0%,
+      rgba(11, 11, 13, 0.82) 70%,
+      transparent 100%
+    );
+  }
+  .nav.is-scrolled { background: rgba(11, 11, 13, 0.94); }
+  .nav.is-open { background: rgba(11, 11, 13, 0.99); }
+}

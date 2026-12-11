@@ -89,7 +89,32 @@ export default function DitherBg({
       light: gl.getUniformLocation(program, "uLight"),
       clickPos: gl.getUniformLocation(program, "uClickPos[0]"),
       clickTimes: gl.getUniformLocation(program, "uClickTimes[0]"),
+      pass: gl.getUniformLocation(program, "uPass"),
+      feedTex: gl.getUniformLocation(program, "uFeedTex"),
+      feedSize: gl.getUniformLocation(program, "uFeedSize"),
+      feedCenter: gl.getUniformLocation(program, "uFeedCenter"),
     };
+
+    // بافت کوچیک نویز (یک texel به ازای هر سلول ۸×۸) + فریم‌بافر برای پاس اول
+    const feedTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, feedTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+
+    const feedFbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, feedFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, feedTex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    let feedW = 1;
+    let feedH = 1;
+    let feedCx = 0;
+    let feedCy = 0;
+    gl.uniform1i(u.feedTex, 0);
 
     const [r, g, b] = hexToRgb(ink);
     gl.uniform3f(u.color, r, g, b);
@@ -155,17 +180,49 @@ export default function DitherBg({
       canvas.height = Math.max(1, Math.round(cssH * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(u.resolution, canvas.width, canvas.height);
-      gl.uniform1f(u.pixelSize, Math.max(1, pixelSize * dpr));
+
+      const dotPx = Math.max(1, pixelSize * dpr);
+      gl.uniform1f(u.pixelSize, dotPx);
+
+      // شبکه‌ی نویز: یک texel برای هر سلول ۸×۸ نقطه
+      const cellPx = 8 * dotPx;
+      feedW = Math.max(1, Math.ceil(canvas.width / cellPx));
+      feedH = Math.max(1, Math.ceil(canvas.height / cellPx));
+      feedCx = Math.floor(feedW / 2);
+      feedCy = Math.floor(feedH / 2);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, feedTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, feedW, feedH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.uniform2f(u.feedSize, feedW, feedH);
+      gl.uniform2f(u.feedCenter, feedCx, feedCy);
+
       if (reduced) draw(0); // برای کاربرهای reduced-motion، فریم ثابت با ابعاد جدید
     };
 
     const draw = (t) => {
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(u.time, t);
       gl.uniform3f(u.light, lightX * (canvas.width / canvas.height) * 0.5, lightY, 1);
       gl.uniform2fv(u.clickPos, clickPos);
       gl.uniform1fv(u.clickTimes, clickTimes);
+
+      // پاس ۰ — نویز و موج‌ها در رزولوشن سلولی
+      // بافت نباید هم‌زمان به فریم‌بافر وصل و به سمپلر bind باشه (حلقه‌ی بازخورد)
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, feedFbo);
+      gl.viewport(0, 0, feedW, feedH);
+      gl.uniform1i(u.pass, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      // پاس ۱ — پترن نهایی روی صفحه
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1i(u.pass, 1);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, feedTex);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
@@ -233,6 +290,8 @@ export default function DitherBg({
       window.removeEventListener("resize", onResize);
       window.removeEventListener("visibilitychange", onVisibility);
       canvas.removeEventListener("webglcontextlost", onContextLost);
+      gl.deleteTexture(feedTex);
+      gl.deleteFramebuffer(feedFbo);
       gl.deleteProgram(program);
       // عمداً context رو نمی‌کشیم: React (StrictMode) افکت رو دوباره mount می‌کنه
       // و canvas با context ازدست‌رفته دیگه قابل استفاده نیست.
